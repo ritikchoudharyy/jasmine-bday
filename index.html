@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Babbyyyyy! ❤️</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Canvas Confetti for the surprise -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(-45deg, #fbc2eb, #a6c1ee, #fbc2eb, #fad0c4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        .font-pacifico {
+            font-family: 'Pacifico', cursive;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glassmorphism Card Style */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        /* Floating Hearts Animation */
+        .floating-heart {
+            position: absolute;
+            animation: floatUp linear infinite;
+            opacity: 0.6;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0.5) rotate(0deg); opacity: 0; }
+            20% { opacity: 0.8; }
+            80% { opacity: 0.8; }
+            100% { transform: translateY(-10vh) scale(1.5) rotate(360deg); opacity: 0; }
+        }
+
+        /* Custom Shake Animation for Errors */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+        }
+        .shake-animation {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Gift Box Hover */
+        .gift-box {
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .gift-box:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+        .gift-box:active {
+            transform: scale(0.9);
+        }
+
+        /* Hide scrollbars for the photo gallery but keep functionality */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .polaroid {
+            background: white;
+            padding: 10px 10px 20px 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            transition: transform 0.3s ease;
+        }
+        .polaroid:hover {
+            transform: scale(1.05) translateY(-5px);
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="min-h-screen overflow-hidden text-gray-800 relative">
+
+    <!-- Actual Audio Element -->
+    <audio id="bg-music" src="perfect.mp3" preload="auto"></audio>
+
+    <!-- Container for floating background hearts -->
+    <div id="hearts-bg" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <!-- ================= STEP 1: The Question ================= -->
+    <div id="step-1" class="step-container flex flex-col items-center justify-center min-h-screen w-full px-4 z-10 relative transition-opacity duration-500">
+        <div class="glass-card p-8 rounded-3xl text-center max-w-sm w-full relative">
+            <h1 class="text-3xl font-pacifico text-pink-600 mb-4 drop-shadow-sm">Hello there! 👋</h1>
+            <p class="text-lg font-semibold mb-8 text-gray-700">Are you Jasmine, aka Babbyyyyy?</p>
+            
+            <div class="flex justify-center gap-6 relative h-12 w-full">
+                <!-- Yes Button -->
+                <button onclick="nextStep(2)" class="bg-gradient-to-r from-pink-400 to-pink-500 text-white px-8 py-2 rounded-full font-bold hover:scale-105 transition-transform shadow-lg w-28 h-12 z-20">Yes! 🙋‍♀️</button>
+                
+                <!-- No Button (The tricky one) -->
+                <button id="no-btn" class="bg-white text-pink-500 border-2 border-pink-200 px-8 py-2 rounded-full font-bold shadow-md w-28 h-12 z-30 transition-colors touch-none">No 🙅‍♀️</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= STEP 2: Verification ================= -->
+    <div id="step-2" class="step-container hidden flex-col items-center justify-center min-h-screen w-full px-4 z-10 relative transition-opacity duration-500">
+        <div id="verify-card" class="glass-card p-8 rounded-3xl text-center max-w-sm w-full">
+            <h1 class="text-2xl font-bold text-purple-600 mb-2">Just to be sure... 👀</h1>
+            <p class="mb-6 font-semibold text-gray-600">What is the secret code? 🤫</p>
+            
+            <input type="text" id="secret-input" placeholder="Enter code here..." class="w-full px-4 py-3 rounded-xl border-2 border-pink-200 focus:outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-200 mb-2 text-center text-lg font-bold text-pink-600 placeholder-pink-300 bg-white/70">
+            
+            <p id="error-msg" class="text-red-500 text-sm mb-4 h-5 opacity-0 transition-opacity font-bold">Hmm, that's not it! Try again.</p>
+            
+            <button onclick="checkCode()" class="bg-gradient-to-r from-purple-400 to-purple-500 text-white px-8 py-3 rounded-full font-bold hover:scale-105 transition-transform shadow-lg w-full text-lg">Verify 🔐</button>
+        </div>
+    </div>
+
+    <!-- ================= STEP 3: The Love Meter Game ================= -->
+    <div id="step-3" class="step-container hidden flex-col items-center justify-center min-h-screen w-full px-4 z-10 relative transition-opacity duration-500">
+        <div class="glass-card p-8 rounded-3xl text-center max-w-sm w-full">
+            <h1 class="text-2xl font-bold text-pink-600 mb-2">One Last Challenge! 🎮</h1>
+            <p class="mb-6 font-semibold text-gray-600">Tap the heart rapidly to fill the Love Meter!</p>
+
+            <div class="relative w-full h-6 bg-gray-200 rounded-full mb-2 overflow-hidden border border-pink-200">
+                <div id="love-meter-bar" class="absolute top-0 left-0 h-full bg-gradient-to-r from-pink-400 to-red-500 w-0 transition-all duration-200"></div>
+            </div>
+            <p id="love-meter-text" class="text-xs font-bold text-pink-500 mb-6 drop-shadow-sm">0%</p>
+
+            <div class="h-32 flex items-center justify-center">
+                <button id="tap-heart-btn" onclick="tapHeart()" class="text-7xl animate-pulse hover:scale-110 active:scale-75 transition-transform select-none cursor-pointer tap-highlight-transparent" style="-webkit-tap-highlight-color: transparent;">
+                    ❤️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= STEP 4: The Gift ================= -->
+    <div id="step-4" class="step-container hidden flex-col items-center justify-center min-h-screen w-full px-4 z-10 relative transition-opacity duration-500">
+        <div class="text-center">
+            <h1 class="text-4xl font-pacifico text-pink-600 mb-4 drop-shadow-md">Yayy! You did it! 🎉</h1>
+            <p class="text-xl font-bold mb-12 text-gray-800 bg-white/50 inline-block px-4 py-1 rounded-full">Tap the gift to open it...</p>
+            
+            <!-- Clickable SVG Gift -->
+            <div class="cursor-pointer gift-box animate-bounce inline-block" onclick="showFinal()">
+                <svg width="150" height="150" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <path fill="#FF6B6B" d="M32 62H8a4 4 0 0 1-4-4V28h56v30a4 4 0 0 1-4 4H32z"/>
+                    <path fill="#4ECDC4" d="M26 62h12V28H26z"/>
+                    <path fill="#FF8E8E" d="M4 28h56v-8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v8z"/>
+                    <path fill="#45B7AF" d="M26 28h12v-8H26z"/>
+                    <path fill="#FFE66D" d="M32 16c-4.418 0-8 3.582-8 8h8v-8z"/>
+                    <path fill="#FFD166" d="M32 16c4.418 0 8 3.582 8 8h-8v-8z"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= STEP 5: The Reveal (Photos + Message) ================= -->
+    <div id="step-5" class="step-container hidden flex-col items-center justify-start min-h-screen w-full px-2 md:px-4 py-8 z-10 relative overflow-y-auto hide-scrollbar">
+        <div class="glass-card p-6 md:p-10 rounded-3xl shadow-2xl max-w-2xl w-full my-auto mt-4 mb-12">
+            
+            <div class="text-center mb-8 animate-pulse">
+                <h1 class="text-4xl md:text-5xl font-pacifico text-pink-500 mb-2">Happy Birthday</h1>
+                <h1 class="text-4xl md:text-5xl font-pacifico text-purple-600">my Babbyyyyy! ❤️🎉</h1>
+            </div>
+
+            <!-- Horizontal Photo Gallery -->
+            <p class="text-center text-sm text-pink-500 font-bold mb-2 animate-bounce">Swipe to see more ➔</p>
+            <div class="flex overflow-x-auto gap-4 pb-6 snap-x snap-mandatory hide-scrollbar px-2">
+                <!-- Photo 1 -->
+                <div class="polaroid min-w-[220px] h-[260px] snap-center -rotate-2 flex-shrink-0">
+                    <img src="photo1.png" onerror="this.src='https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=400&q=80'" alt="Babbyyyyy" class="w-full h-[200px] object-cover rounded-sm">
+                    <p class="text-center font-pacifico text-pink-400 mt-2 text-lg">My Beautiful ❤️</p>
+                </div>
+                <!-- Photo 2 -->
+                <div class="polaroid min-w-[220px] h-[260px] snap-center rotate-2 flex-shrink-0">
+                    <img src="photo2.png" onerror="this.src='https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=400&q=80'" alt="Babbyyyyy" class="w-full h-[200px] object-cover rounded-sm">
+                    <p class="text-center font-pacifico text-pink-400 mt-2 text-lg">Gorgeous 🥰</p>
+                </div>
+                <!-- Photo 3 -->
+                <div class="polaroid min-w-[220px] h-[260px] snap-center -rotate-1 flex-shrink-0">
+                    <img src="photo3.png" onerror="this.src='https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&q=80'" alt="Babbyyyyy" class="w-full h-[200px] object-cover rounded-sm">
+                    <p class="text-center font-pacifico text-pink-400 mt-2 text-lg">My Safe Place ✨</p>
+                </div>
+                <!-- Photo 4 -->
+                <div class="polaroid min-w-[220px] h-[260px] snap-center rotate-3 flex-shrink-0">
+                    <img src="photo4.png" onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80'" alt="Babbyyyyy" class="w-full h-[200px] object-cover rounded-sm">
+                    <p class="text-center font-pacifico text-pink-400 mt-2 text-lg">That Smile 🦋</p>
+                </div>
+                <!-- Photo 5 -->
+                <div class="polaroid min-w-[220px] h-[260px] snap-center -rotate-2 flex-shrink-0">
+                    <img src="photo5.png" onerror="this.src='https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80'" alt="Babbyyyyy" class="w-full h-[200px] object-cover rounded-sm">
+                    <p class="text-center font-pacifico text-pink-400 mt-2 text-lg">Love of my life 🌹</p>
+                </div>
+                <!-- Photo 6 -->
+                <div class="polaroid min-w-[220px] h-[260px] snap-center rotate-1 flex-shrink-0">
+                    <img src="photo6.png" onerror="this.src='https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&q=80'" alt="Babbyyyyy" class="w-full h-[200px] object-cover rounded-sm">
+                    <p class="text-center font-pacifico text-pink-400 mt-2 text-lg">My Blessing 💖</p>
+                </div>
+                <!-- Photo 7 -->
+                <div class="polaroid min-w-[220px] h-[260px] snap-center -rotate-3 flex-shrink-0">
+                    <img src="photo7.png" onerror="this.src='https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&q=80'" alt="Babbyyyyy" class="w-full h-[200px] object-cover rounded-sm">
+                    <p class="text-center font-pacifico text-pink-400 mt-2 text-lg">Stunning 😍</p>
+                </div>
+                <!-- Photo 8 -->
+                <div class="polaroid min-w-[220px] h-[260px] snap-center rotate-2 flex-shrink-0">
+                    <img src="photo8.png" onerror="this.src='https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=400&q=80'" alt="Babbyyyyy" class="w-full h-[200px] object-cover rounded-sm">
+                    <p class="text-center font-pacifico text-pink-400 mt-2 text-lg">Forever Yours 🥺</p>
+                </div>
+            </div>
+
+            <!-- The Love Letter -->
+            <div class="bg-white/60 p-6 md:p-8 rounded-2xl shadow-sm text-gray-800 text-lg leading-relaxed font-medium space-y-5 mb-10 border border-white/50 relative">
+                <span class="absolute top-2 left-4 text-6xl text-pink-300 opacity-50 font-serif">"</span>
+                <p class="relative z-10 pt-2">
+                    Today is all about celebrating the most beautiful person in my life—you. From the day you came into my world, you've filled my heart with happiness, love, and countless unforgettable memories. I honestly can't imagine my life without you.
+                </p>
+                <p>
+                    Babbyyyyy, you are my biggest comfort, my safe place, and the reason I smile even on the hardest days. Your love has changed me in the best possible way, and every moment with you feels like a blessing. Thank you for loving me, believing in me, and standing by my side through everything.
+                </p>
+                <p>
+                    On your special day, I just want you to know how deeply I love you. I promise to keep making you smile, to support your dreams, and to love you with all my heart, today and always. You deserve every bit of happiness this world has to offer.
+                </p>
+                <p>
+                    May this year bring you endless joy, good health, success, and all the dreams you've been wishing for. And I hope I get to be by your side, celebrating every birthday, every laugh, and every beautiful moment that life gives us.
+                </p>
+                <p>
+                    Happy Birthday once again, my beautiful Babbyyyyy. ❤️ You are my favorite person, my greatest blessing, and the love of my life.
+                </p>
+                <p class="font-bold text-pink-600 text-xl pt-2">
+                    I love you more than words can ever express. Forever yours. ❤️🌹
+                </p>
+            </div>
+
+            <!-- Functional Spotify Player UI -->
+            <div class="bg-gray-900/90 rounded-2xl p-4 text-white shadow-xl backdrop-blur-md mx-auto max-w-[320px] sticky bottom-4">
+                <div class="flex items-center gap-3">
+                    <div id="album-art" class="w-12 h-12 bg-gradient-to-br from-blue-400 to-indigo-600 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg" style="animation-play-state: paused;">
+                        <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                    </div>
+                    <div class="text-left flex-grow overflow-hidden">
+                        <p class="font-bold text-sm truncate">Perfect</p>
+                        <p class="text-xs text-gray-400 truncate">Ed Sheeran</p>
+                    </div>
+                    <button id="play-btn" class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-black hover:scale-110 transition-transform flex-shrink-0" onclick="togglePlay()">
+                        <svg id="play-icon" class="w-5 h-5 ml-1 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <svg id="pause-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    </button>
+                </div>
+                <div class="mt-4 flex items-center gap-2 text-[10px] text-gray-400">
+                    <span id="time-current">0:00</span>
+                    <div class="relative flex-grow h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="absolute top-0 left-0 h-full bg-gradient-to-r from-pink-500 to-purple-500 rounded-full w-0 transition-all duration-100"></div>
+                    </div>
+                    <span id="time-total">4:23</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= JAVASCRIPT LOGIC ================= -->
+    <script>
+        function nextStep(step) {
+            document.querySelectorAll('.step-container').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            });
+            const nextEl = document.getElementById(`step-${step}`);
+            if(nextEl) {
+                nextEl.classList.remove('hidden');
+                nextEl.classList.add('flex');
+                
+                nextEl.style.opacity = '0';
+                setTimeout(() => {
+                    nextEl.style.opacity = '1';
+                    // Allow scrolling when we reach the final reveal
+                    if (step === 5) {
+                        document.body.classList.remove('overflow-hidden');
+                    }
+                }, 50);
+            }
+        }
+
+        const noBtn = document.getElementById('no-btn');
+        
+        function moveButton(e) {
+            // Prevent default touch behavior so the button doesn't register a click before moving
+            if(e) e.preventDefault();
+            
+            const maxX = window.innerWidth - noBtn.offsetWidth - 20;
+            const maxY = window.innerHeight - noBtn.offsetHeight - 20;
+            
+            const randomX = Math.max(10, Math.floor(Math.random() * maxX));
+            const randomY = Math.max(10, Math.floor(Math.random() * maxY));
+            
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = randomX + 'px';
+            noBtn.style.top = randomY + 'px';
+            noBtn.style.zIndex = '9999';
+        }
+
+        noBtn.addEventListener('mouseover', moveButton);
+        noBtn.addEventListener('touchstart', moveButton, {passive: false});
+
+
+        function checkCode() {
+            const input = document.getElementById('secret-input').value.toLowerCase().trim();
+            const errorMsg = document.getElementById('error-msg');
+            const card = document.getElementById('verify-card');
+            
+            // Allow either JRC or RJC
+            if (input === 'jrc' || input === 'rjc') {
+                errorMsg.style.opacity = '0';
+                nextStep(3);
+            } else {
+                errorMsg.style.opacity = '1';
+                card.classList.add('shake-animation');
+                setTimeout(() => {
+                    card.classList.remove('shake-animation');
+                }, 400);
+            }
+        }
+
+        let loveMeter = 0;
+        function tapHeart() {
+            if (loveMeter >= 100) return; // Stop if already full
+
+            loveMeter += 10; // 10 taps to win
+            
+            // Visual Updates
+            document.getElementById('love-meter-bar').style.width = loveMeter + '%';
+            document.getElementById('love-meter-text').innerText = loveMeter + '%';
+
+            // Check Win Condition
+            if (loveMeter >= 100) {
+                document.getElementById('tap-heart-btn').classList.remove('animate-pulse');
+                setTimeout(() => {
+                    nextStep(4); // Move to the Gift step
+                }, 800); // Small pause to show 100%
+            }
+        }
+
+        const audio = document.getElementById('bg-music');
+        const progressBar = document.getElementById('progress-bar');
+        const timeCurrent = document.getElementById('time-current');
+        const timeTotal = document.getElementById('time-total');
+        let isPlaying = false;
+
+        function showFinal() {
+            nextStep(5);
+            triggerConfetti();
+            
+            // Try to play audio automatically after user clicks the gift
+            audio.play().then(() => {
+                isPlaying = true;
+                updatePlayerUI();
+                document.getElementById('album-art').classList.add('animate-[spin_10s_linear_infinite]');
+                document.getElementById('album-art').style.animationPlayState = 'running';
+            }).catch((error) => {
+                console.log("Audio couldn't autoplay (or file missing). Waiting for manual play.", error);
+                isPlaying = false;
+                updatePlayerUI();
+            });
+        }
+
+        function togglePlay() {
+            if(audio.paused) {
+                audio.play();
+                isPlaying = true;
+                document.getElementById('album-art').classList.add('animate-[spin_10s_linear_infinite]');
+                document.getElementById('album-art').style.animationPlayState = 'running';
+            } else {
+                audio.pause();
+                isPlaying = false;
+                document.getElementById('album-art').style.animationPlayState = 'paused';
+            }
+            updatePlayerUI();
+        }
+
+        function updatePlayerUI() {
+            if(isPlaying) {
+                document.getElementById('play-icon').classList.add('hidden');
+                document.getElementById('pause-icon').classList.remove('hidden');
+            } else {
+                document.getElementById('play-icon').classList.remove('hidden');
+                document.getElementById('pause-icon').classList.add('hidden');
+            }
+        }
+
+        // Update progress bar tracking the actual song
+        audio.addEventListener('timeupdate', () => {
+            if (!isNaN(audio.duration)) {
+                const progress = (audio.currentTime / audio.duration) * 100;
+                progressBar.style.width = progress + '%';
+                
+                let currentMins = Math.floor(audio.currentTime / 60);
+                let currentSecs = Math.floor(audio.currentTime % 60);
+                timeCurrent.innerText = `${currentMins}:${currentSecs < 10 ? '0'+currentSecs : currentSecs}`;
+                
+                let totalMins = Math.floor(audio.duration / 60);
+                let totalSecs = Math.floor(audio.duration % 60);
+                timeTotal.innerText = `${totalMins}:${totalSecs < 10 ? '0'+totalSecs : totalSecs}`;
+            }
+        });
+
+        audio.addEventListener('ended', () => {
+            isPlaying = false;
+            updatePlayerUI();
+            document.getElementById('album-art').style.animationPlayState = 'paused';
+            progressBar.style.width = '0%';
+            timeCurrent.innerText = '0:00';
+        });
+
+        function triggerConfetti() {
+            confetti({
+                particleCount: 200,
+                spread: 100,
+                origin: { y: 0.6 },
+                colors: ['#ffb6c1', '#ff69b4', '#ff1493', '#c71585', '#ffffff']
+            });
+            
+            const duration = 10 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+              return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+              const timeLeft = animationEnd - Date.now();
+              if (timeLeft <= 0) {
+                return clearInterval(interval);
+              }
+              const particleCount = 20 * (timeLeft / duration);
+              
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        const heartsContainer = document.getElementById('hearts-bg');
+        const heartSymbols = ['❤️', '💖', '✨', '🌸', '🎂', '🦋'];
+
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('floating-heart');
+            heart.innerText = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = Math.random() * 4 + 5 + 's';
+            heart.style.fontSize = Math.random() * 1.5 + 1 + 'rem';
+            
+            heartsContainer.appendChild(heart);
+
+            setTimeout(() => {
+                heart.remove();
+            }, 9000);
+        }
+        setInterval(createHeart, 600);
+    </script>
+</body>
+</html>
